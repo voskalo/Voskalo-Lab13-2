@@ -18,6 +18,7 @@ public class Order {
     private Delivery delivery;
     private OrderStatus status = OrderStatus.NEW;
     private String trackingNote;
+    private final List<OrderObserver> observers = new ArrayList<>();
 
     public long getId() {
         return id;
@@ -59,11 +60,16 @@ public class Order {
     }
 
     public void subscribe(OrderObserver observer) {
-        throw new UnsupportedOperationException("TODO");
+        if (observer == null) {
+            throw new IllegalArgumentException("observer is required");
+        }
+        if (!observers.contains(observer)) {
+            observers.add(observer);
+        }
     }
 
     public void unsubscribe(OrderObserver observer) {
-        throw new UnsupportedOperationException("TODO");
+        observers.remove(observer);
     }
 
     /** Pays, then delivers, notifying observers of each status. Returns false if the payment is declined. */
@@ -86,5 +92,12 @@ public class Order {
 
     private void setStatus(OrderStatus status) {
         this.status = status;
+        notifyObservers();
+    }
+
+    private void notifyObservers() {
+        for (OrderObserver observer : List.copyOf(observers)) {
+            observer.update(this, status);
+        }
     }
 }
